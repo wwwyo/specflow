@@ -42,3 +42,39 @@ export function Bar({ commenting, overview, comment, look }: Tools) {
     </Toolbar>
   );
 }
+
+export function Zoom({ zoom }: { zoom: (by: number) => void }) {
+  return (
+    <div className="corner bottom p-0">
+      <Toolbar aria-label="Zoom">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <ToolbarButton
+                aria-label="Zoom out"
+                onClick={() => zoom(1 / 1.25)}
+              >
+                <Icon name="less" />
+              </ToolbarButton>
+            }
+          />
+          <TooltipContent>
+            Zoom out<kbd className="opacity-60">−</kbd>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <ToolbarButton aria-label="Zoom in" onClick={() => zoom(1.25)}>
+                <Icon name="more" />
+              </ToolbarButton>
+            }
+          />
+          <TooltipContent>
+            Zoom in<kbd className="opacity-60">+</kbd>
+          </TooltipContent>
+        </Tooltip>
+      </Toolbar>
+    </div>
+  );
+}

@@ -51,7 +51,7 @@ bun run lint:md
 ## 技術スタック
 
 - TypeScript・Bun・Vite 8
-- 画面側: Lit（React へ移している途中）、[UI SDK](https://ui-sdk.dev)（beta）、Tailwind CSS、rrweb-snapshot
+- 画面側: React、[UI SDK](https://ui-sdk.dev)（beta）、Tailwind CSS、rrweb-snapshot
 - テスト: bun test、playwright-core
 
 ## 公開

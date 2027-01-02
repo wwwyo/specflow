@@ -104,81 +104,14 @@ iframe {
   display: block;
 }
 
-/* ---- ガラス。奥をぼかし、縁は細い線1本にする。帯より大きくぼかすと、奥の字がそのまま透ける */
-.float {
-  background: var(--glass);
-  backdrop-filter: blur(9px) saturate(1.6);
-  -webkit-backdrop-filter: blur(9px) saturate(1.6);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 8px 24px light-dark(rgb(0 0 0 / 0.08), transparent);
-}
-/* 読む物を載せる面は、奥の字が混ざらない濃さにする */
-.note-card.float {
-  background: var(--thick);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .float.float {
-    background: var(--paper);
-  }
-}
-.tool {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  transition:
-    background 0.12s,
-    scale 0.12s var(--spring);
-}
-.tool:active {
-  scale: 0.97;
-}
-.tool[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper);
-}
-/* 道具の名前とキー */
-.hint {
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 12px;
-  line-height: 1.4;
-  white-space: nowrap;
-  pointer-events: none;
-  transition: opacity 0.12s;
-}
-.hint:is([data-starting-style], [data-ending-style]) {
-  opacity: 0;
-}
 kbd {
   font: inherit;
 }
-.hint kbd:not(:only-child) {
-  margin-left: 8px;
-  opacity: 0.6;
-}
-/* 名前をいつも見せる道具。乗せるとキーだけ出る */
-.tool.named {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: auto;
-  padding: 0 12px;
-  font-weight: 500;
-}
+
 /* ---- 置き場所 */
 
 /* React で描く所の入れ物。箱を作らず、中の物を shell に直に置く */
-.parts.wrap {
+.wrap {
   display: contents;
 }
 
@@ -292,26 +225,6 @@ kbd {
   left: 0;
   right: 0;
   pointer-events: none;
-}
-.toast {
-  position: absolute;
-  left: 50%;
-  translate: -50%;
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  max-width: calc(100vw - 20px);
-  padding: 4px 16px;
-  border-radius: 99px;
-  white-space: nowrap;
-  pointer-events: auto;
-  transition:
-    opacity 0.2s,
-    translate 0.2s var(--spring);
-}
-.toast:is([data-starting-style], [data-ending-style]) {
-  opacity: 0;
-  translate: -50% -12px;
 }
 /* 決めた大きさの、本物の画面 */
 .ground {
@@ -991,18 +904,6 @@ button.mark > :last-child {
     Menlo,
     monospace;
 }
-textarea {
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: light-dark(#fff, #1a1a1a);
-  resize: none;
-  overscroll-behavior: contain;
-}
-textarea:focus-visible {
-  outline: none;
-  border-color: var(--ink);
-}
 .comment {
   display: flex;
   gap: 8px;
@@ -1159,25 +1060,6 @@ textarea:focus-visible {
 .pin.done {
   background: var(--quiet);
 }
-.note-card {
-  width: 288px;
-  max-height: calc(100vh - 24px);
-  margin: 0;
-  padding: 12px;
-  overflow: auto;
-  border: 0;
-  border-radius: 16px;
-  color: inherit;
-  pointer-events: auto;
-  transform-origin: var(--transform-origin);
-  transition:
-    opacity 0.16s,
-    scale 0.2s var(--spring);
-}
-.note-card:is([data-starting-style], [data-ending-style]) {
-  opacity: 0;
-  scale: 0.97;
-}
 .note-card form {
   display: flex;
   flex-direction: column;
@@ -1218,16 +1100,6 @@ textarea:focus-visible {
     box-shadow: 0 0 0 5px color-mix(in srgb, var(--bad) 22%, transparent);
   }
 }
-.note-card textarea {
-  display: block;
-  width: 100%;
-  min-height: 64px;
-  max-height: 40vh;
-  font: inherit;
-}
-.note-card textarea[rows="1"] {
-  min-height: 36px;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .state.running .icon,
@@ -1241,10 +1113,6 @@ textarea:focus-visible {
   }
 }
 @media (max-width: 760px) {
-  .tool {
-    width: 40px;
-    height: 40px;
-  }
   .edge,
   :host([data-board]:not([data-right])) .corner.top,
   /* 真ん中の道具と重なる幅。指でつまんで拡大できる */
@@ -1258,9 +1126,6 @@ textarea:focus-visible {
   .side.open {
     width: calc(100vw - var(--away) * 2);
     max-height: 50%;
-  }
-  .note-card textarea {
-    font-size: 16px;
   }
 }
 /* 真ん中に置くと右の道具に重なる幅 */

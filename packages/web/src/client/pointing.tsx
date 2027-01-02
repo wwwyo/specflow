@@ -1,11 +1,12 @@
-import "@ui-sdk/web/popover";
-import "@ui-sdk/web/textarea";
-import { html, nothing, render, type TemplateResult } from "lit";
+import { Button } from "@scryflow/ui/button";
+import { Textarea } from "@scryflow/ui/textarea";
+import type { ReactNode } from "react";
 import { el, type Look } from "./dom.ts";
+import { Attached, Card } from "./note.tsx";
+import { seat, Tool } from "./react.tsx";
 import { marks } from "./store.ts";
-import { button, tool } from "./ui.ts";
+import { button } from "./ui.ts";
 import { listen } from "./voice.ts";
-import { PATH } from "./path.ts";
 import type {
   Attachment,
   Change,
@@ -56,6 +57,7 @@ export class Pointing {
   #card?: {
     root: HTMLElement;
     paint: () => void;
+    end: () => void;
     leave?: () => Promise<boolean>;
   };
   #hush?: () => void;
@@ -208,6 +210,7 @@ export class Pointing {
   close() {
     this.#hush?.();
     this.#hush = undefined;
+    this.#card?.end();
     this.#card?.root.remove();
     this.#card = undefined;
     this.#pointed = [];
@@ -242,67 +245,26 @@ export class Pointing {
   }
   readonly #pinned = new WeakMap<HTMLButtonElement, () => void>();
   #pin(seat: HTMLElement) {
-    const outer = button({ className: "pin" }, () => {
-      if (pin) this.#pinned.get(pin)?.();
-    });
-    const pin = outer.querySelector("button");
-    if (!pin) throw new Error("no pin");
-    seat.append(outer);
+    const pin = button({ className: "pin" }, () => this.#pinned.get(pin)?.());
+    seat.append(pin);
     return pin;
   }
   #open(
     at: () => DOMRect | undefined,
     name: string,
     save: () => void,
-    inside: () => TemplateResult,
+    inside: () => ReactNode,
     leave?: () => Promise<boolean>,
   ) {
     this.close();
     const root = el("div");
-    const keyed = (e: KeyboardEvent) => {
-      if (
-        e.key === "Enter" &&
-        !e.shiftKey &&
-        !e.isComposing &&
-        e.target instanceof HTMLTextAreaElement
-      ) {
-        e.preventDefault();
-        save();
-      }
-    };
+    const card = seat(root, Card);
+    let last = new DOMRect(innerWidth / 2, innerHeight / 3);
     const paint = () =>
-      render(
-        html`<ui-popover dismissible="false" modal="false"
-          ><ui-popover-content
-            class="note-card float"
-            aria-label=${name}
-            side=${innerWidth > 760 ? "right" : "bottom"}
-            align="start"
-            side-offset="14"
-            collision-padding="10"
-            initial-focus="textarea"
-            final-focus="none"
-          >
-            <form
-              @submit=${(e: Event) => {
-                e.preventDefault();
-                save();
-              }}
-              @keydown=${keyed}
-            >
-              ${inside()}
-            </form></ui-popover-content
-          ></ui-popover
-        >`,
-        root,
-      );
-    this.#card = { root, paint, ...(leave && { leave }) };
+      card.draw({ name, at: () => (last = at() ?? last), save, inside });
+    this.#card = { root, paint, end: card.end, ...(leave && { leave }) };
     this.root.append(root);
     paint();
-    let last = new DOMRect(innerWidth / 2, innerHeight / 3);
-    void root.querySelector("ui-popover")?.api.open({
-      anchor: { getBoundingClientRect: () => (last = at() ?? last) },
-    });
     const area = root.querySelector("textarea");
     if (!area) throw new Error("no textarea");
     return area;
@@ -317,13 +279,18 @@ export class Pointing {
     const held = {
       all: [] as Attachment[],
       why: "",
-      pasted: (e: ClipboardEvent) => {
+      pasted: (e: {
+        clipboardData: DataTransfer | null;
+        preventDefault: () => void;
+      }) => {
         const files = [...(e.clipboardData?.files ?? [])];
         if (!files.length) return;
         e.preventDefault();
         void add(files);
       },
-      button: tool("attach", "Attach a file", () => picker.click()),
+      button: (
+        <Tool name="attach" label="Attach a file" go={() => picker.click()} />
+      ),
     };
     const add = async (files: File[]) => {
       const put = await Promise.all(files.map((x) => this.#hooks.attach(x)));
@@ -393,40 +360,42 @@ export class Pointing {
       at,
       "New comment",
       () => void leave(),
-      () =>
-        html` <small>${names(this.#pointed)}</small>
-          <ui-textarea auto-resize>
-            <textarea
-              aria-label="Comment"
-              placeholder=${on ? "Listening…" : "What should it do?"}
-              @input=${typed}
-              @compositionstart=${typed}
-              @paste=${files.pasted}
-            ></textarea>
-          </ui-textarea>
-          ${attached(files.all)}
-          ${why || files.why ? html`<p class="why">${why || files.why}</p>` : nothing}
-          <div class="ends">
-            ${
-              listen
-                ? html`<span
-                    class="talk"
-                    @mousedown=${(e: Event) => e.preventDefault()}
-                    >${tool(
-                      "talk",
-                      on ? "Stop" : "Talk",
-                      () => {
-                        marks.set("voice", !on);
-                        turn(!on);
-                      },
-                      { pressed: on },
-                    )}</span
-                  >`
-                : nothing
-            }${files.button}<ui-button
-              ><button type="submit" class="strong">Comment</button></ui-button
-            >
-          </div>`,
+      () => (
+        <>
+          <small>{names(this.#pointed)}</small>
+          <Textarea
+            autoResize
+            className="max-h-[40vh] min-h-16"
+            aria-label="Comment"
+            placeholder={on ? "Listening…" : "What should it do?"}
+            onInput={typed}
+            onCompositionStart={typed}
+            onPaste={files.pasted}
+          />
+          <Attached all={files.all} />
+          {why || files.why ? <p className="why">{why || files.why}</p> : null}
+          <div className="ends items-center">
+            {listen ? (
+              <span className="talk" onMouseDown={(e) => e.preventDefault()}>
+                <Tool
+                  name="talk"
+                  label={on ? "Stop" : "Talk"}
+                  pressed={on}
+                  className="data-[pressed]:bg-[var(--lq-danger)] data-[pressed]:text-white data-[pressed]:hover:bg-[var(--lq-danger)]"
+                  go={() => {
+                    marks.set("voice", !on);
+                    turn(!on);
+                  }}
+                />
+              </span>
+            ) : null}
+            {files.button}
+            <Button type="submit" variant="accent" size="sm">
+              Comment
+            </Button>
+          </div>
+        </>
+      ),
       leave,
     );
     this.#add(pointed);
@@ -470,39 +439,55 @@ export class Pointing {
             },
           });
       },
-      () =>
-        html` <small>${names(note.elements)}</small>
-          <p>${note.body}</p>
-          ${attached(note.attachments)}
-          ${note.replies.map(
-            ({ by, userId, body, attachments }) =>
-              html`<p>
-                  <small>${by === "agent" ? "Agent" : (userId ?? "You")}</small
-                  >${body}
-                </p>
-                ${attached(attachments)}`,
-          )}
-          <ui-textarea auto-resize>
-            <textarea
-              aria-label="Reply"
-              placeholder="Reply"
-              rows="1"
-              @paste=${files.pasted}
-            ></textarea>
-          </ui-textarea>
-          ${attached(files.all)}
-          ${files.why ? html`<p class="why">${files.why}</p>` : nothing}
-          <div class="ends">
-            ${files.button}<ui-button
-              @action=${() => void send({ kind: "gone", id: note.id })}
-              ><button type="button">Delete</button></ui-button
-            ><ui-button
-              @action=${() => void send({ kind: "resolve", id: note.id, resolved: !note.resolved })}
-              ><button type="button">
-                ${note.resolved ? "Reopen" : "Resolve"}
-              </button></ui-button
+      () => (
+        <>
+          <small>{names(note.elements)}</small>
+          <p>{note.body}</p>
+          <Attached all={note.attachments} />
+          {note.replies.map(({ id, by, userId, body, attachments }) => (
+            <div key={id} className="contents">
+              <p>
+                <small>{by === "agent" ? "Agent" : (userId ?? "You")}</small>
+                {body}
+              </p>
+              <Attached all={attachments} />
+            </div>
+          ))}
+          <Textarea
+            autoResize
+            className="max-h-[40vh] min-h-9"
+            aria-label="Reply"
+            placeholder="Reply"
+            rows={1}
+            onPaste={files.pasted}
+          />
+          <Attached all={files.all} />
+          {files.why ? <p className="why">{files.why}</p> : null}
+          <div className="ends items-center">
+            {files.button}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void send({ kind: "gone", id: note.id })}
             >
-          </div>`,
+              Delete
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                void send({
+                  kind: "resolve",
+                  id: note.id,
+                  resolved: !note.resolved,
+                })
+              }
+            >
+              {note.resolved ? "Reopen" : "Resolve"}
+            </Button>
+          </div>
+        </>
+      ),
     );
     this.#pointed = note.elements;
   }
@@ -512,19 +497,6 @@ const names = (pointed: Pointed[]) =>
   pointed.length > 1
     ? `${pointed.length} elements: ${pointed.map(({ label }) => label).join(", ")}`
     : (pointed[0]?.label ?? "");
-const attached = (all: Attachment[]) =>
-  all.length
-    ? html`<div class="attached">
-        ${all.map(({ id, name, type }) => {
-          const src = `${PATH}/attachment?${new URLSearchParams({ id, type })}`;
-          return type.startsWith("image/")
-            ? html`<a href=${src} target="_blank"
-                ><img src=${src} alt=${name}
-              /></a>`
-            : html`<a href=${src} download=${name}>${name}</a>`;
-        })}
-      </div>`
-    : nothing;
 const place = (node: HTMLElement, { x, y, width, height }: DOMRect) => {
   node.style.translate = `${x}px ${y}px`;
   node.style.width = `${width}px`;

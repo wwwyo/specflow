@@ -185,6 +185,8 @@ test("アプリの要素を指して書くと、探し方と添えた絵が残�
     if (!title) throw new Error("no heading");
     await tab.mouse.click(title.x + 4, title.y + 4);
     await tab.getByRole("textbox", { name: "Comment" }).fill("大きくして");
+    await tab.getByRole("button", { name: /^(Talk|Stop)$/ }).hover();
+    await tab.getByText(/^(Talk|Stop)$/).waitFor();
     const choosing = tab.waitForEvent("filechooser");
     await button("Attach a file").click();
     await (

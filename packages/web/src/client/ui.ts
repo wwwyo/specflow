@@ -1,10 +1,3 @@
-import "@ui-sdk/web/button";
-import "@ui-sdk/web/toggle";
-import "@ui-sdk/web/toolbar";
-import "@ui-sdk/web/tooltip";
-import { html, nothing, type TemplateResult } from "lit";
-import { ifDefined } from "lit/directives/if-defined.js";
-import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { el } from "./dom.ts";
 import tune from "@phosphor-icons/core/bold/sliders-horizontal-bold.svg?raw";
 import cursor from "@phosphor-icons/core/bold/cursor-bold.svg?raw";
@@ -48,49 +41,13 @@ export const ICONS = {
   again,
 };
 export type IconName = keyof typeof ICONS;
-export const icon = (name: IconName) =>
-  html`<span class="icon" aria-hidden="true">${unsafeHTML(ICONS[name])}</span>`;
-
-interface Tool {
-  key?: string;
-  pressed?: boolean;
-  expanded?: boolean;
-  side?: "top" | "bottom" | "left" | "right";
-  named?: boolean;
+export function iconOf(name: IconName) {
+  const icon = el("span", { className: "icon", ariaHidden: "true" });
+  icon.innerHTML = ICONS[name];
+  return icon;
 }
-export const tool = (
-  name: IconName,
-  label: string,
-  go: () => void,
-  { key, pressed, expanded, side = "top", named }: Tool = {},
-): TemplateResult => {
-  const inside = html`<button
-    type="button"
-    class="tool ${named ? "named" : ""}"
-    aria-label=${label}
-    aria-expanded=${ifDefined(expanded === undefined ? undefined : expanded ? "true" : "false")}
-  >
-    ${icon(name)}${named ? label : nothing}
-  </button>`;
-  const press =
-    pressed === undefined
-      ? html`<ui-button @action=${go}>${inside}</ui-button>`
-      : html`<ui-toggle .pressed=${pressed} @pressedchange=${go}
-          >${inside}</ui-toggle
-        >`;
-  return named && !key
-    ? press
-    : html`<ui-tooltip
-        ><ui-tooltip-trigger>${press}</ui-tooltip-trigger
-        ><ui-tooltip-content class="hint" side=${side} side-offset="8"
-          >${named ? nothing : label}${key ? html`<kbd>${key}</kbd>` : nothing}</ui-tooltip-content
-        ></ui-tooltip
-      >`;
-};
-export const inBar = (each: TemplateResult) =>
-  html`<ui-toolbar-button>${each}</ui-toolbar-button>`;
 export function button(props: Partial<HTMLButtonElement>, go: () => void) {
-  const outer = el("ui-button", {}, el("button", { type: "button", ...props }));
-  outer.addEventListener("action", go);
-  return outer;
+  const made = el("button", { type: "button", ...props });
+  made.addEventListener("click", go);
+  return made;
 }
